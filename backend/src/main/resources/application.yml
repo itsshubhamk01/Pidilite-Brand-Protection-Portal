@@ -31,8 +31,8 @@ spring:
 
   servlet:
     multipart:
-      max-file-size: 25MB
-      max-request-size: 25MB
+      max-file-size: ${MAX_UPLOAD_SIZE:25MB}
+      max-request-size: ${MAX_REQUEST_SIZE:25MB}
 
 management:
   endpoints:
@@ -49,7 +49,7 @@ app:
     jwt:
       # Change this in every real deployment - injected via env var in prod.
       secret: ${JWT_SECRET:dev-only-secret-change-me-please-32chars-min}
-      expiration-minutes: 480
+      expiration-minutes: ${JWT_EXPIRATION_MINUTES:480}
   storage:
     root-path: ${STORAGE_ROOT:./uploaded-documents}
     mode: ${STORAGE_MODE:filesystem}
@@ -76,3 +76,4 @@ app:
   demo:
     enabled: ${DEMO_DATA:true}
   production: ${PRODUCTION_MODE:false}
+  recruiter-access: ${RECRUITER_ACCESS:false}

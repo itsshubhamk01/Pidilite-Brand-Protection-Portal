@@ -38,6 +38,7 @@ import java.util.EnumSet;
 public class CaseService {
 
     private final CaseRecordRepository caseRecordRepository;
+    @org.springframework.beans.factory.annotation.Value("${app.recruiter-access:false}") private boolean recruiterAccess;
     private final UserRepository userRepository;
     private final WorkflowEngine workflowEngine;
     private final AuditService auditService;
@@ -60,6 +61,7 @@ public class CaseService {
 
     @Transactional
     public CaseRecord createCase(CreateCaseRequest request, CaseSource source, Long requesterId) {
+        if (recruiterAccess && caseRecordRepository.count() >= 125) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS,"Shared showcase case limit reached");
         User requester = userRepository.findById(requesterId)
                 .orElseThrow(() -> new ResourceNotFoundException("Requester not found"));
 

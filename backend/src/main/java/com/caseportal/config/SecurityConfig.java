@@ -33,6 +33,7 @@ public class SecurityConfig {
     private final JwtAuthFilter jwtAuthFilter;
     private final UserRepository userRepository;
     @Value("${app.entra.enabled:false}") private boolean entraEnabled;
+    @Value("${app.recruiter-access:false}") private boolean recruiterAccess;
     @Value("${app.entra.issuer-uri:}") private String entraIssuer;
 
     @Bean
@@ -46,12 +47,20 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(auth -> auth
-                .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ASYNC,jakarta.servlet.DispatcherType.ERROR).permitAll()
+            .authorizeHttpRequests(auth -> {
+                if (recruiterAccess) {
+                    auth.requestMatchers("/api/workspace/password", "/api/intake/v1/**", "/api/cases/external").denyAll();
+                    auth.requestMatchers(org.springframework.http.HttpMethod.POST, "/api/admin/**").denyAll();
+                    auth.requestMatchers(org.springframework.http.HttpMethod.PUT, "/api/admin/**").denyAll();
+                    auth.requestMatchers(org.springframework.http.HttpMethod.PATCH, "/api/admin/**").denyAll();
+                    auth.requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/admin/**").denyAll();
+                    auth.requestMatchers("/api/admin/database/**").denyAll();
+                }
+                auth.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ASYNC,jakarta.servlet.DispatcherType.ERROR).permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/", "/index.html", "/assets/**", "/favicon.svg", "/icons.svg", "/pidilite-logo.png", "/pidilite-mark.svg", "/login", "/dashboard", "/profile", "/cases", "/cases/**", "/notifications", "/reports", "/assistant", "/admin/**").permitAll()
                 .requestMatchers("/api/auth/**", "/api/intake/v1/**", "/swagger-ui/**", "/v3/api-docs/**", "/actuator/health").permitAll()
-                .anyRequest().authenticated()
-            )
+                .anyRequest().authenticated();
+            })
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
         if (entraEnabled && entraIssuer != null && !entraIssuer.isBlank()) {
             http.oauth2ResourceServer(o -> o.jwt(j -> {

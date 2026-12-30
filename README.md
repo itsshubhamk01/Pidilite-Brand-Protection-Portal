@@ -69,3 +69,11 @@ Configure secrets in Render, never in GitHub:
 
 Start with a fresh cloud database. Flyway creates the schema; binary evidence is stored in PostgreSQL so application restarts do not erase new uploads. Existing local file-based evidence is not automatically migrated. Free database/storage and compute quotas apply; use synthetic records for evaluation, not confidential investigations. The app does not provide integrated malware scanning or a guaranteed uptime SLA.
 Check `/actuator/health` after deployment. Local Docker Compose remains supported.
+
+## Recruiter showcase (separate deployment)
+
+The `recruiter-showcase` branch supports passwordless role exploration on a **separate** shared synthetic database. No real corporate account or password is published. Do not use it for real data. Existing production deployment should remain on `main` with recruiter access off.
+
+Configure a fresh PostgreSQL database named `bpp_recruiter_demo`, separate from any business data, and a separate free Render web service using `Dockerfile.render`. Set `RECRUITER_ACCESS=true`, `PRODUCTION_MODE=false`, `DEMO_DATA=true`, `STORAGE_MODE=database`, `JWT_EXPIRATION_MINUTES=30`, and dedicated random JWT and integration secrets. Set `JDBC_DATABASE_URL`, `DB_USER`, `DB_PASSWORD`, and `ALLOWED_ORIGINS` for this service only. Startup rejects the recruiter flag with production mode, the wrong database name, demo seeding off or weak secrets. The normal password login is disabled on the showcase; the sign-in page discovers recruiter role access at runtime.
+
+Visitors can explore real role-scoped case workflows with fictional sample records, but share one demo dataset. Administrative writes, password changes, direct database explorer access, integration intake and public file uploads are blocked. A global write throttle and case limit reduce misuse. Public visitors must not upload or enter real personal or investigation information. This is a portfolio demonstration, not an official Pidilite service, and no affiliation or endorsement is implied. Free compute is subject to shared monthly quotas and spin-down.
