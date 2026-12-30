@@ -14,7 +14,7 @@ export default function LoginPage(){
   </section>
   <section className="flex items-center justify-center p-6 md:p-12"><div className="w-full max-w-md">
    <div className="lg:hidden mb-8"><img src="/pidilite-logo.png" className="w-48" alt="Pidilite Industries Limited"/><p className="text-xs text-slate-500 mt-2">Pidilite Brand Protection Portal</p></div>
-   <div className="mb-8"><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0046ad]">Secure access</p><h2 className="font-display text-3xl mt-2">Sign in</h2><p className="text-sm text-slate-500 mt-2">Use your company credentials to continue.</p></div>
+   <div className="mb-8"><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0046ad]">Secure access</p><h2 className="font-display text-3xl mt-2">Sign in</h2><p className="text-sm text-slate-500 mt-2">Use your provisioned portal account to continue. Do not use your corporate password.</p></div>
    <form onSubmit={submit} className="space-y-5 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
     <div><label className="field-label">Email</label><input autoComplete="username" type="email" required className="field-input" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@company.com"/></div>
     <div><label className="field-label">Password</label><input autoComplete="current-password" type="password" required className="field-input" value={password} onChange={e=>setPassword(e.target.value)} placeholder="••••••••"/></div>

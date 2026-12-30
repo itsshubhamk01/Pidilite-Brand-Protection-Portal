@@ -48,6 +48,7 @@ public class SecurityConfig {
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ASYNC,jakarta.servlet.DispatcherType.ERROR).permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/", "/index.html", "/assets/**", "/favicon.svg", "/icons.svg", "/pidilite-logo.png", "/pidilite-mark.svg", "/login", "/dashboard", "/profile", "/cases", "/cases/**", "/notifications", "/reports", "/assistant", "/admin/**").permitAll()
                 .requestMatchers("/api/auth/**", "/api/intake/v1/**", "/swagger-ui/**", "/v3/api-docs/**", "/actuator/health").permitAll()
                 .anyRequest().authenticated()
             )

@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+**/node_modules
+**/target
+**/dist
+**/uploaded-documents
+**/*.backup
+**/*.log
+backups

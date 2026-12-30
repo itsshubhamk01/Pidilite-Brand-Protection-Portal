@@ -54,3 +54,18 @@ Default local DEMO_DATA=true creates 25 explicitly fictional sample cases, with 
 See docs/VALIDATION_AND_STATUS.md for evidence and outstanding work. Frontend production build succeeded in the development environment; all SQL migrations and repeated sample seeding passed on a PostgreSQL-compatible PGlite test database. Java source syntax parsed successfully. Full Maven compilation, native PostgreSQL + Spring Boot runtime integration, Docker build and security/load tests were not completed in this environment. Run the CI pipeline and smoke tests locally before any real-data deployment.
 
 No actual hosting, domain, GitHub push, external email/Teams, enterprise SSO, cloud LLM, anti-malware provider or offsite backup service was enabled by this release. Never expose this candidate to real business data until security and acceptance testing succeeds.
+
+## Free cloud deployment (Render + external PostgreSQL)
+
+Use the root `Dockerfile.render` with a single free Render web service, rather than the local Docker Compose topology. It builds the React UI into the Spring Boot jar, keeping browser routes and API calls on the same HTTPS origin.
+
+Configure secrets in Render, never in GitHub:
+
+- `JDBC_DATABASE_URL` — external PostgreSQL JDBC URL, including `sslmode=require` for hosted PostgreSQL.
+- `DB_USER`, `DB_PASSWORD` — external database credentials.
+- `PRODUCTION_MODE=true`, `DEMO_DATA=false`, `STORAGE_MODE=database`.
+- `JWT_SECRET` (at least 40 characters), `INTEGRATION_API_KEY` (at least 32 characters).
+- `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` (at least 16 characters; use a unique portal password, not a company password).
+
+Start with a fresh cloud database. Flyway creates the schema; binary evidence is stored in PostgreSQL so application restarts do not erase new uploads. Existing local file-based evidence is not automatically migrated. Free database/storage and compute quotas apply; use synthetic records for evaluation, not confidential investigations. The app does not provide integrated malware scanning or a guaranteed uptime SLA.
+Check `/actuator/health` after deployment. Local Docker Compose remains supported.
