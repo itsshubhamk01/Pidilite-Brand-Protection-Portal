@@ -1,0 +1,9 @@
+import {useState,useEffect} from 'react';
+import AppShell from '../components/AppShell';
+import {api} from '../api/client';
+import {useAuth} from '../context/AuthContext';
+export default function ProfilePage(){
+ const {theme,setTheme}=useAuth();const [p,setP]=useState(null),[old,setOld]=useState(''),[next,setNext]=useState(''),[message,setMessage]=useState('');
+ useEffect(()=>{api.get('/api/workspace/profile').then(r=>setP(r.data)).catch(()=>setMessage('Profile unavailable'))},[]);
+ return <AppShell><div className="max-w-2xl space-y-5"><h1 className="page-title">My profile</h1>{p&&<div className="panel p-5 space-y-2"><h2 className="text-xl">{p.fullName}</h2><p>{p.email}</p><p>{p.employeeId} · {p.role}</p></div>}<div className="panel p-5"><label className="field-label">Appearance</label><select className="field-input" value={theme} onChange={e=>setTheme(e.target.value).catch(()=>setMessage('Unable to save appearance preference'))}><option value="light">Light</option><option value="dark">Dark</option></select></div><form className="panel p-5 space-y-4" onSubmit={async e=>{e.preventDefault();try{await api.post('/api/workspace/password',{currentPassword:old,newPassword:next});setOld('');setNext('');setMessage('Password updated.')}catch(e){setMessage(e.response?.data?.message||'Password change failed')}}}><h2 className="text-xl">Change password</h2><label className="block">Current password<input className="field-input" type="password" required value={old} onChange={e=>setOld(e.target.value)}/></label><label className="block">New password<input className="field-input" type="password" required minLength={12} maxLength={72} value={next} onChange={e=>setNext(e.target.value)}/></label><button className="btn-primary">Update password</button></form>{message&&<p role="status">{message}</p>}</div></AppShell>
+}

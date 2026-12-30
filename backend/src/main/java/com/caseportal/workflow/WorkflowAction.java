@@ -1,0 +1,2 @@
+package com.caseportal.workflow;
+public enum WorkflowAction { RECEIVE, TRIAGE, ASSIGN, REJECT, CLOSE_DIRECT, SEND_TO_RND, RND_REVIEW, RND_RETURN, BYPASS_RND, FINAL_ACTION, TRANSFER_CATEGORY }

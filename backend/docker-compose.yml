@@ -1,0 +1,17 @@
+# Compatibility compose for the manual developer workflow.
+# Prefer the root docker-compose.yml for a complete stack.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: case-portal-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-case_portal}
+      POSTGRES_USER: ${DB_USER:-case_portal}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-case_portal}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - caseportal-postgres:/var/lib/postgresql/data
+volumes:
+  caseportal-postgres:

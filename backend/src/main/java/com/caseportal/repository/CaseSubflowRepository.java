@@ -1,0 +1,2 @@
+package com.caseportal.repository; import com.caseportal.entity.CaseSubflow; import com.caseportal.entity.enums.SubflowState; import java.util.*; import org.springframework.data.jpa.repository.JpaRepository;
+public interface CaseSubflowRepository extends JpaRepository<CaseSubflow,Long>{ List<CaseSubflow> findByCaseRecordIdOrderByCreatedDateDesc(Long caseId); long countByCaseRecordIdAndState(Long caseId,SubflowState state); }

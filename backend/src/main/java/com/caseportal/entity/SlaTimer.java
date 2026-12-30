@@ -1,0 +1,4 @@
+package com.caseportal.entity;
+import jakarta.persistence.*; import lombok.*; import java.time.LocalDateTime;
+@Entity @Table(name="sla_timer") @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+public class SlaTimer { @Id @GeneratedValue(strategy=GenerationType.IDENTITY) Long id; @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="case_id",nullable=false) CaseRecord caseRecord; @Column(name="timer_type",nullable=false) String timerType; @Column(name="started_date") LocalDateTime startedDate; @Column(name="due_date") LocalDateTime dueDate; @Column(name="paused") boolean paused; @Column(name="pause_reason",columnDefinition="TEXT") String pauseReason; @Column(name="warning_sent") boolean warningSent; @Column(name="breached") boolean breached; @Column(name="resumed_date") LocalDateTime resumedDate; }

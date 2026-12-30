@@ -1,0 +1,3 @@
+package com.caseportal.service;
+import com.caseportal.entity.IntegrationTransaction; import com.caseportal.repository.IntegrationTransactionRepository; import lombok.RequiredArgsConstructor; import org.springframework.stereotype.Service; import java.util.UUID;
+@Service @RequiredArgsConstructor public class IntegrationService {private final IntegrationTransactionRepository repo; public IntegrationTransaction record(String system,String event,String payload){return repo.save(IntegrationTransaction.builder().systemName(system).eventType(event).payload(payload).status("RECORDED").correlationId(UUID.randomUUID().toString()).build());}}

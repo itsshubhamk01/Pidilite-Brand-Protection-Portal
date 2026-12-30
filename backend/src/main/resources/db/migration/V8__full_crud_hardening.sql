@@ -1,0 +1,5 @@
+ALTER TABLE case_record ADD COLUMN IF NOT EXISTS archived BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE case_record ADD COLUMN IF NOT EXISTS archived_date TIMESTAMP;
+ALTER TABLE case_record_aud ADD COLUMN IF NOT EXISTS archived BOOLEAN;
+ALTER TABLE case_record_aud ADD COLUMN IF NOT EXISTS archived_date TIMESTAMP;
+CREATE INDEX IF NOT EXISTS idx_case_archived ON case_record(archived);

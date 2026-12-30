@@ -1,0 +1,2 @@
+package com.caseportal.repository; import com.caseportal.entity.CaseApproval; import com.caseportal.entity.enums.ApprovalDecision; import java.util.*; import org.springframework.data.jpa.repository.JpaRepository;
+public interface CaseApprovalRepository extends JpaRepository<CaseApproval,Long>{ List<CaseApproval> findByCaseRecordIdOrderByLevelAsc(Long id); long countByCaseRecordIdAndDecision(Long id,ApprovalDecision d); }

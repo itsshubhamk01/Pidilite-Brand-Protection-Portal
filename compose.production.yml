@@ -1,0 +1,57 @@
+# Standalone production file. Use with --env-file .env.production.
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-case_portal}
+      POSTGRES_USER: ${DB_USER:-case_portal}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set a strong database password}
+    volumes:
+      - caseportal-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-case_portal} -d ${DB_NAME:-case_portal}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_NAME: ${DB_NAME:-case_portal}
+      DB_USER: ${DB_USER:-case_portal}
+      DB_PASSWORD: ${DB_PASSWORD:?Required}
+      JWT_SECRET: ${JWT_SECRET:?Required}
+      INTEGRATION_API_KEY: ${INTEGRATION_API_KEY:?Required}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:?Required}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:?Required}
+      PRODUCTION_MODE: "true"
+      DEMO_DATA: "false"
+      ALLOWED_ORIGINS: https://${PORTAL_DOMAIN:?Set domain}
+      STORAGE_ROOT: /app/uploaded-documents
+    volumes:
+      - caseportal-documents:/app/uploaded-documents
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on: [backend]
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      PORTAL_DOMAIN: ${PORTAL_DOMAIN:?Set domain}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - gateway-data:/data
+      - gateway-config:/config
+    depends_on: [frontend]
+volumes:
+  caseportal-postgres:
+  caseportal-documents:
+  gateway-data:
+  gateway-config:

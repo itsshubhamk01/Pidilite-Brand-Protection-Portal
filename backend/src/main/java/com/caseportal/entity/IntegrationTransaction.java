@@ -1,0 +1,4 @@
+package com.caseportal.entity;
+import jakarta.persistence.*; import lombok.*; import java.time.LocalDateTime;
+@Entity @Table(name="integration_transaction") @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+public class IntegrationTransaction { @Id @GeneratedValue(strategy=GenerationType.IDENTITY) Long id; @Column(name="system_name",nullable=false) String systemName; @Column(name="correlation_id") String correlationId; @Column(name="event_type",nullable=false) String eventType; @Column(name="status",nullable=false) String status; @Column(columnDefinition="TEXT") String payload; @Column(columnDefinition="TEXT") String errorMessage; @Column(name="created_date",nullable=false) LocalDateTime createdDate; @PrePersist void create(){if(createdDate==null)createdDate=LocalDateTime.now();} }

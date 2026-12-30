@@ -1,0 +1,13 @@
+{$PORTAL_DOMAIN} {
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "same-origin"
+        X-Frame-Options "DENY"
+    }
+    @restricted path /swagger-ui* /v3/api-docs* /actuator/*
+    respond @restricted 404
+    reverse_proxy frontend:80 {
+        flush_interval -1
+    }
+}

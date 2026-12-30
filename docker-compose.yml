@@ -1,0 +1,59 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: case-portal-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-case_portal}
+      POSTGRES_USER: ${DB_USER:-case_portal}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-case_portal}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - caseportal-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-case_portal} -d ${DB_NAME:-case_portal}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    container_name: case-portal-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-case_portal}
+      DB_USER: ${DB_USER:-case_portal}
+      DB_PASSWORD: ${DB_PASSWORD:-case_portal}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-me-to-a-long-random-secret}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:8088}
+      STORAGE_ROOT: /app/uploaded-documents
+      DEMO_DATA: ${DEMO_DATA:-true}
+      PRODUCTION_MODE: ${PRODUCTION_MODE:-false}
+      INTEGRATION_API_KEY: ${INTEGRATION_API_KEY:-dev-integration-key-change-me}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      ENTRA_ENABLED: ${ENTRA_ENABLED:-false}
+      ENTRA_ISSUER_URI: ${ENTRA_ISSUER_URI:-}
+    ports:
+      - "8080:8080"
+    volumes:
+      - caseportal-documents:/app/uploaded-documents
+
+  frontend:
+    build: ./frontend
+    container_name: case-portal-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8088:80"
+
+volumes:
+  caseportal-postgres:
+  caseportal-documents:

@@ -1,0 +1,34 @@
+package com.caseportal.controller;
+import com.caseportal.entity.*; import com.caseportal.entity.enums.*; import com.caseportal.repository.CaseRecordRepository; import com.caseportal.service.CaseAccessService; import com.caseportal.service.CurrentUserService; import lombok.RequiredArgsConstructor; import org.springframework.http.*; import org.springframework.web.bind.annotation.*; import java.nio.charset.StandardCharsets; import java.time.format.DateTimeFormatter; import java.util.*;
+@org.springframework.transaction.annotation.Transactional
+@RestController @RequestMapping("/api/reports/export") @RequiredArgsConstructor public class ExportController {
+ private final CaseRecordRepository repo; private final CurrentUserService current; private final CaseAccessService access; private final com.caseportal.service.SystemAuditService systemAudit;
+ @GetMapping public ResponseEntity<byte[]> export(@RequestParam(defaultValue="csv") String format,@RequestParam(required=false) CaseCategory category,@RequestParam(required=false) CaseStatus status,@RequestParam(required=false) String group,@RequestParam(required=false) String month,@RequestParam(required=false) String q){if("archived".equals(group))throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST);List<CaseRecord> rows=repo.findAll(com.caseportal.service.CaseQuery.scoped(current.get(),category,status,q,group,month));String body=switch(format.toLowerCase()){case "excel","xls"->excel(rows);case "pdf"->pdf(rows);default->csv(rows);}; systemAudit.record(current.get(),"EXPORT_CREATED","REPORT",format,"Exported "+rows.size()+" authorized case records as "+format);MediaType mt=format.equalsIgnoreCase("pdf")?MediaType.APPLICATION_PDF:MediaType.parseMediaType(format.equalsIgnoreCase("excel")||format.equalsIgnoreCase("xls")?"application/vnd.ms-excel":"text/csv");String ext=format.equalsIgnoreCase("pdf")?"pdf":format.equalsIgnoreCase("excel")||format.equalsIgnoreCase("xls")?"xml":"csv";return ResponseEntity.ok().contentType(mt).header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=case-registry-report."+ext).body(body.getBytes(StandardCharsets.UTF_8));}
+ private String csv(List<CaseRecord> r){StringBuilder s=new StringBuilder("Case ID,Category,Subcategory,Issue Type,Product,Brand,Location,Priority,Status,Requester,Owner,Queue,Created,Closed\n");for(CaseRecord c:r)s.append(String.join(",",q(c.getCaseCode()),q(c.getCategory()),q(c.getSubcategory()),q(c.getIssueType()),q(mask(c.getProduct(),c)),q(mask(c.getBrand(),c)),q(mask(c.getLocation(),c)),q(c.getPriority()),q(c.getStatus()),q(c.getRequester().getFullName()),q(c.getCurrentOwner()==null?"":c.getCurrentOwner().getFullName()),q(c.getCurrentQueue()),q(String.valueOf(c.getCreatedDate())),q(String.valueOf(c.getClosedDate())))).append('\n');return s.toString();}
+ private String excel(List<CaseRecord> r){StringBuilder s=new StringBuilder("<?xml version=\"1.0\"?><Workbook xmlns=\"urn:schemas-microsoft-com:office:spreadsheet\"><Worksheet ss:Name=\"Cases\" xmlns:ss=\"urn:schemas-microsoft-com:office:spreadsheet\"><Table>");String[] h={"Case ID","Category","Subcategory","Issue Type","Product","Brand","Location","Priority","Status","Requester","Owner","Queue","Created","Closed"};s.append("<Row>");for(String x:h)s.append("<Cell><Data ss:Type=\"String\">").append(xml(x)).append("</Data></Cell>");s.append("</Row>");for(CaseRecord c:r){s.append("<Row>");String[] v={c.getCaseCode(),String.valueOf(c.getCategory()),c.getSubcategory(),c.getIssueType(),mask(c.getProduct(),c),mask(c.getBrand(),c),mask(c.getLocation(),c),String.valueOf(c.getPriority()),String.valueOf(c.getStatus()),c.getRequester().getFullName(),c.getCurrentOwner()==null?"":c.getCurrentOwner().getFullName(),c.getCurrentQueue(),String.valueOf(c.getCreatedDate()),String.valueOf(c.getClosedDate())};for(String x:v)s.append("<Cell><Data ss:Type=\"String\">").append(xml(x)).append("</Data></Cell>");s.append("</Row>");}return s.append("</Table></Worksheet></Workbook>").toString();}
+ private String pdf(List<CaseRecord> r){StringBuilder text=new StringBuilder("Pidilite Brand Protection Portal - Case Registry Report\nGenerated "+java.time.LocalDateTime.now()+"\n\n");for(CaseRecord c:r)text.append(c.getCaseCode()).append(" | ").append(c.getCategory()).append(" | ").append(c.getPriority()).append(" | ").append(c.getStatus()).append(" | ").append(c.getTitle()).append("\n");return SimplePdf.create(text.toString());}
+ private String mask(String value,CaseRecord c){if(value==null)return "";return current.get().getRole()==Role.VIEWER&&"RESTRICTED".equalsIgnoreCase(c.getConfidentiality())?"[MASKED]":value;} private String q(Object x){String s=x==null?"":String.valueOf(x);if(s.matches("(?s)^[\\s]*[=+@-].*"))s="'"+s;return "\""+s.replace("\"","\"\"")+"\"";} private String xml(Object x){String s=String.valueOf(x==null?"":x);return s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;");}
+ static class SimplePdf {
+  static String create(String text){
+   List<String> lines=new ArrayList<>();
+   for(String raw:text.replaceAll("[^\\x20-\\x7E\\n]","?").split("\\n",-1)){
+    if(raw.isEmpty())lines.add("");
+    else for(int i=0;i<raw.length();i+=100)lines.add(raw.substring(i,Math.min(raw.length(),i+100)));
+   }
+   List<String> objects=new ArrayList<>();objects.add("<< /Type /Catalog /Pages 2 0 R >>");objects.add("");objects.add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+   StringBuilder kids=new StringBuilder();int pages=0;
+   for(int i=0;i<lines.size();i+=60){int page=objects.size()+1,content=page+1;pages++;kids.append(page+" 0 R ");
+    StringBuilder stream=new StringBuilder("BT /F1 9 Tf 36 756 Td 11 TL ");
+    for(String l:lines.subList(i,Math.min(i+60,lines.size())))stream.append("(").append(l.replace("\\","\\\\").replace("(","\\(").replace(")","\\)")).append(") Tj T* ");
+    stream.append("ET");
+    objects.add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents "+content+" 0 R >>");
+    objects.add("<< /Length "+stream.length()+" >>\nstream\n"+stream+"\nendstream");
+   }
+   objects.set(1,"<< /Type /Pages /Kids ["+kids+"] /Count "+pages+" >>");
+   StringBuilder pdf=new StringBuilder("%PDF-1.4\n");List<Integer> offsets=new ArrayList<>();offsets.add(0);
+   for(int i=0;i<objects.size();i++){offsets.add(pdf.length());pdf.append(i+1).append(" 0 obj\n").append(objects.get(i)).append("\nendobj\n");}
+   int x=pdf.length();pdf.append("xref\n0 ").append(offsets.size()).append("\n0000000000 65535 f \n");for(int i=1;i<offsets.size();i++)pdf.append(String.format(Locale.ROOT,"%010d 00000 n \n",offsets.get(i)));
+   return pdf.append("trailer\n<< /Size ").append(offsets.size()).append(" /Root 1 0 R >>\nstartxref\n").append(x).append("\n%%EOF\n").toString();
+  }
+ }
+}
