@@ -16,6 +16,7 @@ export function AuthProvider({ children }) {
   useEffect(()=>{if(!user)return;const ctrl=new AbortController();connectLive(ctrl.signal);api.get('/api/workspace/preferences').then(r=>setThemeState(r.data.theme)).catch(()=>{});return()=>ctrl.abort()},[user?.userId]);
   const setTheme=async value=>{setThemeState(value);if(user)await api.put('/api/workspace/preferences',{theme:value});};
   const applySession = useCallback((data) => {
+    if (typeof data?.token !== 'string' || !data.token || !data.role || !data.userId) throw new Error('Invalid session response');
     const userData = { fullName: data.fullName, role: data.role, userId: data.userId };
     localStorage.setItem('cp_token', data.token);
     localStorage.setItem('cp_user', JSON.stringify(userData));

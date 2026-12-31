@@ -13,10 +13,10 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401 && !err.config?.url?.includes('/api/auth/login')) {
+    if (err.response?.status === 401 && !err.config?.url?.includes('/api/auth/')) {
       localStorage.removeItem('cp_token');
       localStorage.removeItem('cp_user');
-      window.location.href = '/login';
+      window.location.href = import.meta.env.VITE_RECRUITER_FRONTEND === 'true' ? '/#/login' : '/login';
     }
     return Promise.reject(err);
   }

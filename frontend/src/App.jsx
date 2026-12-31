@@ -1,7 +1,8 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
+import RecruiterLanding from './pages/RecruiterLanding';
 import DashboardPage from './pages/DashboardPage';
 import ProfilePage from "./pages/ProfilePage";
 import CaseListPage from './pages/CaseListPage';
@@ -18,8 +19,10 @@ import DelegationsPage from './pages/admin/DelegationsPage';
 import DatabaseExplorerPage from './pages/admin/DatabaseExplorerPage';
 
 const Super=({children})=><ProtectedRoute allowedRoles={['SUPER_ADMIN']}>{children}</ProtectedRoute>;
-export default function App(){return <AuthProvider><BrowserRouter><Routes>
-<Route path="/login" element={<LoginPage/>}/>
+const isStaticShowcase=import.meta.env.VITE_RECRUITER_FRONTEND==='true';
+const Router=isStaticShowcase?HashRouter:BrowserRouter;
+export default function App(){return <AuthProvider><Router><Routes>
+<Route path="/login" element={isStaticShowcase?<RecruiterLanding/>:<LoginPage/>}/>
 <Route path="/dashboard" element={<ProtectedRoute><DashboardPage/></ProtectedRoute>}/>
 <Route path="/profile" element={<ProtectedRoute><ProfilePage/></ProtectedRoute>}/>
 <Route path="/cases" element={<ProtectedRoute><CaseListPage/></ProtectedRoute>}/>
@@ -37,4 +40,4 @@ export default function App(){return <AuthProvider><BrowserRouter><Routes>
 <Route path="/admin/database" element={<Super><DatabaseExplorerPage/></Super>}/>
 <Route path="/admin/settings" element={<Super><SettingsPage/></Super>}/>
 <Route path="*" element={<Navigate to="/dashboard" replace/>}/>
-</Routes></BrowserRouter></AuthProvider>}
+</Routes></Router></AuthProvider>}
